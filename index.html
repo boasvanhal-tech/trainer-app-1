@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trainers App — Training &amp; Voeding</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Mono:wght@400;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  :root{
+    --bg:#ffffff;
+    --surface:#ffffff;
+    --surface2:#f2f2f2;
+    --ink:#000000;
+    --turq:#1bc5b4;
+    --turq-bright:#0e9d8f;
+    --turq-dim:#1bc5b4;
+    --muted:#5c7f7a;
+    --shadow: 6px 6px 0 var(--ink);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--turq);
+    font-family:'Work Sans', sans-serif;
+    min-height:100vh;
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(0,0,0,0.08) 1px, transparent 0);
+    background-size: 22px 22px;
+  }
+  h1,h2,h3,.display{
+    font-family:'Anton', sans-serif;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    margin:0;
+    color:var(--turq-bright);
+  }
+  .mono{font-family:'Space Mono', monospace;}
+  header.top{
+    padding:28px 20px 18px;
+    border-bottom:4px solid var(--ink);
+    display:flex;justify-content:space-between;align-items:flex-end;
+    flex-wrap:wrap; gap:10px;
+  }
+  header.top .brand{font-size:clamp(28px,6vw,44px); line-height:0.9; color:var(--turq-bright);}
+  header.top .brand span{color:var(--turq);}
+  header.top .tag{font-size:12px; color:var(--muted); max-width:280px;}
+  nav.tabs{
+    display:flex; gap:0; border-bottom:4px solid var(--ink);
+    position:sticky; top:0; background:var(--bg); z-index:10;
+  }
+  nav.tabs button{
+    flex:1; padding:16px 8px; font-family:'Anton',sans-serif; text-transform:uppercase;
+    font-size:clamp(13px,2.2vw,18px); letter-spacing:0.5px;
+    background:var(--bg); border:none; border-right:3px solid var(--ink);
+    cursor:pointer; color:var(--turq); transition:background .15s, color .15s;
+  }
+  nav.tabs button:last-child{border-right:none;}
+  nav.tabs button.active{background:var(--ink); color:var(--turq);}
+  main{max-width:960px; margin:0 auto; padding:22px 18px 80px;}
+  .view{display:none; animation:fade .25s ease;}
+  .view.active{display:block;}
+  @keyframes fade{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+  .card{
+    background:var(--surface); border:3px solid var(--ink); box-shadow:var(--shadow);
+    padding:18px; margin-bottom:20px; color:var(--turq);
+  }
+  .row{display:flex; gap:12px; flex-wrap:wrap;}
+  .row > *{flex:1; min-width:140px;}
+  label{font-size:11px; text-transform:uppercase; letter-spacing:0.6px; color:var(--muted); display:block; margin-bottom:4px; font-weight:600;}
+  input, select, textarea{
+    width:100%; padding:10px; border:2px solid var(--ink); background:var(--bg); color:var(--turq);
+    font-family:'Work Sans',sans-serif; font-size:14px; margin-bottom:12px;
+  }
+  input:focus, select:focus, textarea:focus{outline:3px solid var(--turq); outline-offset:-2px;}
+  button.btn{
+    font-family:'Anton',sans-serif; text-transform:uppercase; letter-spacing:0.5px;
+    background:var(--ink); color:var(--turq); border:3px solid var(--ink);
+    padding:12px 18px; cursor:pointer; font-size:14px;
+  }
+  button.btn:hover{background:var(--bg); color:var(--turq);}
+  button.btn.alt{background:var(--surface2); color:var(--turq-bright); border:3px solid var(--ink);}
+  button.btn.alt:hover{background:var(--ink); color:var(--turq);}
+  button.btn.rust{background:var(--bg); color:var(--turq-bright); border:3px solid var(--ink);}
+  button.btn.rust:hover{background:var(--ink); color:var(--turq);}
+  button.btn.ghost{background:transparent; color:var(--turq); border:none;}
+  button.btn.small{padding:6px 10px; font-size:11px;}
+  .exercise-row{border:2px dashed var(--ink); padding:10px; margin-bottom:10px; background:var(--bg);}
+  .exercise-row .row{margin-bottom:0;}
+  .schema-card, .plan-item{border:2px solid var(--ink); padding:14px; margin-bottom:12px; background:var(--surface); position:relative;}
+  .schema-card h3{font-size:20px; color:var(--turq-bright);}
+  .schema-meta{font-size:11px; color:var(--muted); text-transform:uppercase; margin:4px 0 10px;}
+  .ex-list li{margin-bottom:6px; font-size:14px; line-height:1.4; color:var(--turq);}
+  .ex-list .lat{color:var(--muted); font-style:italic; font-size:12px;}
+  .badge{display:inline-block; background:var(--ink); color:var(--turq); font-family:'Space Mono',monospace; font-size:11px; padding:2px 8px; margin-right:6px;}
+  .badge.done{background:var(--surface2); color:var(--turq-bright); border:1px solid var(--ink);}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  @media (max-width:640px){.grid2{grid-template-columns:1fr;}}
+  .macro-bar{height:14px; background:var(--bg); border:2px solid var(--ink); margin-top:4px; position:relative; overflow:hidden;}
+  .macro-bar > div{height:100%; background:var(--turq);}
+  .macro-bar.over > div{background:var(--ink);}
+  .totals{display:flex; gap:14px; flex-wrap:wrap; margin-bottom:10px;}
+  .totals .t{border:2px solid var(--ink); padding:8px 12px; text-align:center; min-width:80px;}
+  .totals .t .num{font-family:'Anton',sans-serif; font-size:22px; color:var(--turq-bright);}
+  .totals .t .lab{font-size:10px; text-transform:uppercase; color:var(--muted);}
+  #scanner-box{width:100%; max-width:400px; margin:0 auto 12px;}
+  .food-log-item{display:flex; justify-content:space-between; align-items:center; border-bottom:1px dashed var(--ink); padding:8px 0; font-size:14px; color:var(--turq);}
+  .empty{color:var(--muted); font-style:italic; padding:20px 0;}
+  .cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-top:10px;}
+  .cal-day{border:2px solid var(--ink); min-height:66px; padding:4px; font-size:11px; cursor:pointer; background:var(--bg); color:var(--turq); position:relative;}
+  .cal-day.other{opacity:0.3;}
+  .cal-day.today{border-color:var(--ink); border-width:4px;}
+  .cal-day.selected{background:var(--ink); color:var(--turq);}
+  .cal-day .dnum{font-family:'Space Mono',monospace; font-weight:700;}
+  .cal-day .dot{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:2px;}
+  .dot.tr{background:var(--ink);} .dot.fo{background:var(--turq);}
+  .weekday-lab{font-size:10px; text-align:center; color:var(--muted); text-transform:uppercase;}
+  .caption{font-size:12px; color:var(--muted); margin-top:6px;}
+  .close-x{position:absolute; top:8px; right:8px; cursor:pointer; font-family:'Space Mono',monospace; font-weight:700; background:var(--ink); color:var(--turq); width:22px; height:22px; text-align:center; line-height:22px; border:2px solid var(--ink);}
+  footer.note{max-width:960px; margin:0 auto; padding:0 18px 40px; font-size:11px; color:var(--muted);}
+
+  /* ===== WORKOUT MODE ===== */
+  .start-workout-btn{margin-top:4px;}
+  #workout-overlay{
+    display:none; position:fixed; inset:0; z-index:200;
+    background:var(--ink); color:var(--turq); overflow-y:auto;
+  }
+  #workout-overlay.active{display:block;}
+  .wk-top{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:16px 18px; border-bottom:3px solid var(--turq);
+    position:sticky; top:0; background:var(--ink); z-index:2;
+  }
+  .wk-top .wk-title{font-family:'Anton',sans-serif; text-transform:uppercase; color:var(--turq); font-size:18px;}
+  .wk-top .wk-clock{font-family:'Space Mono',monospace; font-size:16px; color:var(--turq);}
+  .wk-quit{background:var(--ink); color:var(--turq); border:2px solid var(--turq); font-family:'Space Mono',monospace; font-weight:700; padding:8px 12px; cursor:pointer;}
+  .wk-body{max-width:640px; margin:0 auto; padding:20px 18px 60px;}
+  .wk-progress{display:flex; gap:6px; margin-bottom:20px; flex-wrap:wrap;}
+  .wk-progress .dot{width:14px; height:14px; border:2px solid var(--turq); background:transparent;}
+  .wk-progress .dot.done{background:var(--turq);}
+  .wk-progress .dot.current{background:var(--turq); border-color:var(--turq); opacity:0.6;}
+  .wk-exname{font-family:'Anton',sans-serif; text-transform:uppercase; font-size:clamp(26px,7vw,40px); color:var(--turq); line-height:1;}
+  .wk-exmeta{font-family:'Space Mono',monospace; color:var(--turq); font-size:13px; margin:8px 0 22px; opacity:0.8;}
+  .wk-set-row{
+    display:flex; align-items:center; gap:10px; border:2px solid var(--turq);
+    padding:10px; margin-bottom:10px; background:rgba(27,197,180,0.06);
+  }
+  .wk-set-row.done{border-color:var(--turq); background:rgba(27,197,180,0.18);}
+  .wk-set-row .set-num{font-family:'Anton',sans-serif; color:var(--turq); font-size:20px; width:26px;}
+  .wk-set-row input{width:70px; padding:8px; border:2px solid var(--turq); background:transparent; color:var(--turq); font-family:'Space Mono',monospace; font-size:14px;}
+  .wk-set-row label.inline{font-size:10px; color:var(--turq); opacity:0.6; text-transform:uppercase; display:block;}
+  .wk-set-row .set-check{margin-left:auto; background:transparent; border:2px solid var(--turq); color:var(--turq); width:38px; height:38px; font-size:18px; cursor:pointer; font-family:'Space Mono',monospace;}
+  .wk-set-row.done .set-check{background:var(--turq); color:var(--ink);}
+  .wk-nav{display:flex; gap:10px; margin-top:24px;}
+  .wk-nav button{flex:1; padding:16px; font-family:'Anton',sans-serif; text-transform:uppercase; font-size:16px; border:3px solid var(--turq); background:transparent; color:var(--turq); cursor:pointer;}
+  .wk-nav button.primary{background:var(--turq); color:var(--ink);}
+  .wk-nav button:disabled{opacity:0.3; cursor:default;}
+  #rest-overlay{
+    display:none; position:fixed; inset:0; z-index:210; background:rgba(0,0,0,0.97);
+    align-items:center; justify-content:center; flex-direction:column; color:var(--turq);
+  }
+  #rest-overlay.active{display:flex;}
+  .rest-label{font-family:'Space Mono',monospace; text-transform:uppercase; letter-spacing:2px; font-size:14px; margin-bottom:6px; color:var(--turq);}
+  .rest-count{font-family:'Anton',sans-serif; font-size:min(28vw,140px); line-height:1; color:var(--turq);}
+  .rest-next{font-family:'Space Mono',monospace; color:var(--turq); font-size:13px; margin-top:10px; text-align:center; padding:0 20px; opacity:0.8;}
+  .rest-skip{margin-top:26px; background:var(--turq); color:var(--ink); border:none; font-family:'Anton',sans-serif; text-transform:uppercase; padding:14px 28px; font-size:15px; cursor:pointer;}
+  .wk-summary{text-align:center; padding-top:40px;}
+  .wk-summary .num{font-family:'Anton',sans-serif; font-size:64px; color:var(--turq);}
+  .history-item{border:2px solid var(--ink); background:var(--surface); color:var(--turq); padding:10px 12px; margin-bottom:8px; font-size:13px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div>
+    <div class="brand">TRAINERS<span> APP</span></div>
+    <div id="sync-status" class="mono" style="font-size:11px; margin-top:4px;">● Verbinden met server...</div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-view="schemas">Trainingsschema's</button>
+  <button class="tab-btn" data-view="voeding">Voeding</button>
+  <button class="tab-btn" data-view="planner">Planner</button>
+</nav>
+
+<main>
+
+  <!-- ===================== TRAININGSSCHEMA'S ===================== -->
+  <section id="view-schemas" class="view active">
+    <div class="card">
+      <h2>Nieuw trainingsschema</h2>
+      <div class="row">
+        <div>
+          <label>Naam schema</label>
+          <input id="sch-name" placeholder="bv. Cyclus A — Kracht, week 1">
+        </div>
+        <div>
+          <label>Type / cyclus</label>
+          <select id="sch-type">
+            <option>Kracht</option>
+            <option>Hypertrofie</option>
+            <option>Uithoudingsvermogen</option>
+            <option>Functioneel</option>
+            <option>Full Body</option>
+            <option>Anders</option>
+          </select>
+        </div>
+      </div>
+      <div id="ex-container"></div>
+      <button class="btn alt small" id="add-ex-btn" type="button">+ Oefening toevoegen</button>
+      <div style="margin-top:16px;">
+        <button class="btn" id="save-schema-btn" type="button">Schema opslaan</button>
+      </div>
+    </div>
+
+    <h2 style="margin-bottom:12px;">Opgeslagen schema's</h2>
+    <div id="schema-list"></div>
+
+    <h2 style="margin:24px 0 12px;">Workout geschiedenis</h2>
+    <div id="history-list"></div>
+  </section>
+
+  <!-- ===================== VOEDING ===================== -->
+  <section id="view-voeding" class="view">
+    <div class="card">
+      <div class="row" style="align-items:flex-end;">
+        <div>
+          <label>Datum</label>
+          <input type="date" id="food-date">
+        </div>
+        <div>
+          <label>Dagdoel kcal</label>
+          <input type="number" id="goal-kcal" placeholder="bv. 2400">
+        </div>
+        <div>
+          <label>Doel eiwit (g)</label>
+          <input type="number" id="goal-prot" placeholder="bv. 160">
+        </div>
+      </div>
+      <div class="totals" id="day-totals"></div>
+      <div id="macro-bars"></div>
+    </div>
+
+    <div class="card">
+      <h2>Product toevoegen</h2>
+      <div class="row">
+        <button class="btn rust" id="scan-btn" type="button">📷 Scan product (barcode)</button>
+        <button class="btn ghost ex-toggle" id="manual-btn" type="button" style="border:3px solid var(--ink);">✏️ Handmatig invoeren</button>
+      </div>
+      <div id="scanner-box" style="display:none;">
+        <div id="reader"></div>
+        <div class="caption">Scannen werkt alleen wanneer deze pagina via <strong>https</strong> (of localhost) gehost wordt — niet bij lokaal openen als bestand.</div>
+        <button class="btn small ghost" id="stop-scan-btn" type="button" style="margin-top:8px; border:2px solid var(--ink);">Stop scanner</button>
+      </div>
+      <div id="manual-form" style="display:none;">
+        <div class="row">
+          <div><label>Productnaam</label><input id="m-name"></div>
+          <div><label>Hoeveelheid (g/ml)</label><input id="m-amount" type="number" value="100"></div>
+        </div>
+        <div class="row">
+          <div><label>Kcal /100g</label><input id="m-kcal" type="number"></div>
+          <div><label>Eiwit /100g</label><input id="m-prot" type="number"></div>
+          <div><label>Koolhydraten /100g</label><input id="m-carb" type="number"></div>
+          <div><label>Vet /100g</label><input id="m-fat" type="number"></div>
+        </div>
+        <button class="btn alt" id="add-manual-btn" type="button">Toevoegen aan log</button>
+      </div>
+      <div id="scan-result"></div>
+    </div>
+
+    <div class="card">
+      <h2>Log van vandaag</h2>
+      <div id="food-log"></div>
+    </div>
+  </section>
+
+  <!-- ===================== PLANNER ===================== -->
+  <section id="view-planner" class="view">
+    <div class="card">
+      <div class="row" style="align-items:center;">
+        <button class="btn small alt" id="prev-month" type="button">← Vorige</button>
+        <h2 id="cal-title" style="text-align:center; flex:2;"></h2>
+        <button class="btn small alt" id="next-month" type="button">Volgende →</button>
+      </div>
+      <div class="cal-grid" id="cal-weekdays"></div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div class="caption"><span class="dot tr"></span> training gepland &nbsp; <span class="dot fo"></span> voeding gelogd</div>
+    </div>
+
+    <div class="card" id="day-detail" style="display:none;"></div>
+
+    <div class="card">
+      <h2>Item toevoegen aan planner</h2>
+      <div class="row">
+        <div><label>Datum</label><input type="date" id="plan-date"></div>
+        <div><label>Type</label>
+          <select id="plan-type"><option>Training</option><option>Rustdag</option><option>Meetmoment</option><option>Afspraak</option></select>
+        </div>
+      </div>
+      <label>Omschrijving</label>
+      <input id="plan-desc" placeholder="bv. Cyclus A dag 2 — Rug/Schouders">
+      <button class="btn" id="add-plan-btn" type="button">Toevoegen</button>
+    </div>
+  </section>
+
+</main>
+
+<footer class="note mono">Trainers App — data wordt centraal opgeslagen via de server (data/db.json), gedeeld tussen alle apparaten die deze app openen. Geen inlog — iedereen met toegang tot de server ziet dezelfde data.</footer>
+
+<!-- ===================== WORKOUT MODE OVERLAY ===================== -->
+<div id="workout-overlay">
+  <div class="wk-top">
+    <div>
+      <div class="wk-title" id="wk-schema-name">—</div>
+      <div class="wk-clock mono" id="wk-clock">00:00</div>
+    </div>
+    <button class="wk-quit" id="wk-quit-btn" type="button">STOP</button>
+  </div>
+  <div class="wk-body" id="wk-body"></div>
+</div>
+
+<div id="rest-overlay">
+  <div class="rest-label">Rust</div>
+  <div class="rest-count mono" id="rest-count">90</div>
+  <div class="rest-next" id="rest-next"></div>
+  <button class="rest-skip" id="rest-skip-btn" type="button">Rust overslaan →</button>
+</div>
+
+<script>
+/* ============ STORAGE HELPERS (nu via server, niet meer localStorage) ============ */
+let state = {};
+let serverConnected = false;
+function setSyncStatus(ok){
+  serverConnected = ok;
+  const el = document.getElementById('sync-status');
+  if(!el) return;
+  el.textContent = ok ? '● Verbonden met server' : '● Niet verbonden — lokaal in geheugen';
+  el.style.color = ok ? 'var(--turq)' : '#c94b3f';
+}
+const store = {
+  get(k, d){ return state[k] !== undefined ? state[k] : d; },
+  set(k, v){
+    state[k] = v;
+    fetch('/api/state/' + encodeURIComponent(k), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ value: v })
+    }).then(res=>{
+      if(!res.ok) throw new Error('server antwoordde met fout');
+      setSyncStatus(true);
+    }).catch(err=>{
+      console.warn('Synchroniseren met server mislukt, wijziging blijft lokaal in het geheugen:', err);
+      setSyncStatus(false);
+    });
+  }
+};
+const todayISO = () => new Date().toISOString().slice(0,10);
+
+(async function boot(){
+  try{
+    const res = await fetch('/api/state');
+    if(!res.ok) throw new Error('server antwoordde met fout');
+    state = await res.json();
+    setSyncStatus(true);
+  }catch(e){
+    console.warn('Kon geen data ophalen bij de server — app start met lege data voor deze sessie.', e);
+    state = {};
+    setSyncStatus(false);
+  }
+
+/* ============ TAB NAV ============ */
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-'+btn.dataset.view).classList.add('active');
+    stopScanner();
+    if(btn.dataset.view==='planner') renderCalendar();
+    if(btn.dataset.view==='voeding') renderFoodDay();
+  });
+});
+
+/* ============ MODULE 1: TRAININGSSCHEMA'S ============ */
+let schemas = store.get('fab_schemas', []);
+
+function exerciseRowHTML(i){
+  return `<div class="exercise-row" data-i="${i}">
+    <div class="row">
+      <div><label>Oefening</label><input class="ex-naam"></div>
+      <div><label>Spiergroep (anatomisch)</label><input class="ex-spier" placeholder="bv. m. quadriceps femoris"></div>
+      <div><label>Gewrichtsbeweging</label><input class="ex-beweging" placeholder="bv. heupextensie"></div>
+    </div>
+    <div class="row">
+      <div><label>Sets</label><input class="ex-sets" type="number" value="3"></div>
+      <div><label>Reps</label><input class="ex-reps" placeholder="8-10"></div>
+      <div><label>Rust</label><input class="ex-rust" placeholder="90s"></div>
+      <div style="flex:0 0 auto; align-self:flex-end;"><button class="btn small rust ex-remove" type="button" style="margin-bottom:12px;">✕</button></div>
+    </div>
+  </div>`;
+}
+let exCount = 0;
+function addExerciseRow(){
+  const c = document.getElementById('ex-container');
+  const div = document.createElement('div');
+  div.innerHTML = exerciseRowHTML(exCount++);
+  c.appendChild(div.firstElementChild);
+  c.lastElementChild.querySelector('.ex-remove').addEventListener('click', e=>{
+    e.target.closest('.exercise-row').remove();
+  });
+}
+document.getElementById('add-ex-btn').addEventListener('click', addExerciseRow);
+addExerciseRow();
+
+document.getElementById('save-schema-btn').addEventListener('click', ()=>{
+  const name = document.getElementById('sch-name').value.trim();
+  if(!name){ alert('Geef het schema een naam.'); return; }
+  const type = document.getElementById('sch-type').value;
+  const rows = [...document.querySelectorAll('.exercise-row')];
+  const oefeningen = rows.map(r=>({
+    naam: r.querySelector('.ex-naam').value,
+    spier: r.querySelector('.ex-spier').value,
+    beweging: r.querySelector('.ex-beweging').value,
+    sets: r.querySelector('.ex-sets').value,
+    reps: r.querySelector('.ex-reps').value,
+    rust: r.querySelector('.ex-rust').value,
+    done: false
+  })).filter(o=>o.naam);
+  if(!oefeningen.length){ alert('Voeg minstens één oefening toe.'); return; }
+  schemas.push({ id: Date.now(), name, type, oefeningen, created: todayISO() });
+  store.set('fab_schemas', schemas);
+  document.getElementById('sch-name').value='';
+  document.getElementById('ex-container').innerHTML='';
+  exCount=0; addExerciseRow();
+  renderSchemas();
+});
+
+function renderSchemas(){
+  const el = document.getElementById('schema-list');
+  if(!schemas.length){ el.innerHTML = '<div class="empty">Nog geen schema\'s opgeslagen.</div>'; return; }
+  el.innerHTML = schemas.slice().reverse().map(s=>`
+    <div class="schema-card" data-id="${s.id}">
+      <span class="close-x" data-del="${s.id}">✕</span>
+      <h3>${s.name}</h3>
+      <div class="schema-meta">${s.type} · ${s.oefeningen.length} oefeningen · aangemaakt ${s.created}</div>
+      <ul class="ex-list">
+        ${s.oefeningen.map((o,idx)=>`
+          <li>
+            <span class="badge ${o.done?'done':''}" data-toggle="${s.id}:${idx}">${o.done?'✓':idx+1}</span>
+            <strong>${o.naam}</strong> — ${o.sets}×${o.reps} · rust ${o.rust||'-'}
+            <div class="lat">${o.spier||''}${o.beweging?' · '+o.beweging:''}</div>
+          </li>`).join('')}
+      </ul>
+      <button class="btn rust start-workout-btn" data-start="${s.id}" type="button">▶ Start workout</button>
+    </div>
+  `).join('');
+  el.querySelectorAll('[data-start]').forEach(b=>b.addEventListener('click', e=>{
+    startWorkout(e.target.dataset.start);
+  }));
+  el.querySelectorAll('[data-toggle]').forEach(b=>b.addEventListener('click', e=>{
+    const [id, idx] = e.target.dataset.toggle.split(':');
+    const s = schemas.find(s=>s.id==id);
+    s.oefeningen[idx].done = !s.oefeningen[idx].done;
+    store.set('fab_schemas', schemas);
+    renderSchemas();
+  }));
+  el.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click', e=>{
+    schemas = schemas.filter(s=>s.id!=e.target.dataset.del);
+    store.set('fab_schemas', schemas);
+    renderSchemas();
+  }));
+}
+renderSchemas();
+
+/* ============ WORKOUT MODE ============ */
+let workoutHistory = store.get('fab_workout_history', []);
+let session = null; // active workout session
+let wkClockInterval = null;
+let restInterval = null;
+let audioCtx = null;
+function primeAudio(){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended') audioCtx.resume();
+  }catch(e){}
+}
+
+function parseRestSeconds(str){
+  if(!str) return 60;
+  str = String(str).trim().toLowerCase();
+  const minMatch = str.match(/(\d+)\s*(min|m)\b/);
+  const colonMatch = str.match(/(\d+)\s*:\s*(\d+)/);
+  if(colonMatch) return parseInt(colonMatch[1])*60 + parseInt(colonMatch[2]);
+  if(minMatch) return parseInt(minMatch[1])*60;
+  const numMatch = str.match(/(\d+)/);
+  return numMatch ? parseInt(numMatch[1]) : 60;
+}
+
+function startWorkout(schemaId){
+  const schema = schemas.find(s=>s.id==schemaId);
+  if(!schema) return;
+  primeAudio();
+  session = {
+    schemaId: schema.id,
+    schemaName: schema.name,
+    startedAt: Date.now(),
+    exIndex: 0,
+    exercises: schema.oefeningen.map(o=>({
+      naam:o.naam, spier:o.spier, beweging:o.beweging, rust:o.rust,
+      sets: Array.from({length: parseInt(o.sets)||1}, ()=>({reps:o.reps||'', gewicht:'', done:false}))
+    }))
+  };
+  document.getElementById('wk-schema-name').textContent = schema.name;
+  document.getElementById('workout-overlay').classList.add('active');
+  document.body.style.overflow='hidden';
+  const startTs = session.startedAt;
+  wkClockInterval = setInterval(()=>{
+    const sec = Math.floor((Date.now()-startTs)/1000);
+    document.getElementById('wk-clock').textContent = `${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`;
+  }, 1000);
+  renderWorkoutScreen();
+}
+
+function renderWorkoutScreen(){
+  const ex = session.exercises[session.exIndex];
+  const body = document.getElementById('wk-body');
+  body.innerHTML = `
+    <div class="wk-progress">
+      ${session.exercises.map((e,i)=>`<div class="dot ${i<session.exIndex?'done':''} ${i===session.exIndex?'current':''}"></div>`).join('')}
+    </div>
+    <div class="wk-exname">${ex.naam}</div>
+    <div class="wk-exmeta">${ex.spier||''}${ex.beweging?' · '+ex.beweging:''} · rust ${ex.rust||'-'}</div>
+    ${ex.sets.map((s,i)=>`
+      <div class="wk-set-row ${s.done?'done':''}" data-set="${i}">
+        <div class="set-num mono">${i+1}</div>
+        <div><label class="inline">Reps</label><input type="text" class="set-reps" value="${s.reps}"></div>
+        <div><label class="inline">Gewicht (kg)</label><input type="number" class="set-gewicht" value="${s.gewicht}"></div>
+        <button class="set-check" type="button" data-check="${i}">${s.done?'✓':''}</button>
+      </div>`).join('')}
+    <div class="wk-nav">
+      <button id="wk-prev" type="button" ${session.exIndex===0?'disabled':''}>← Vorige</button>
+      <button id="wk-next" class="primary" type="button">${session.exIndex===session.exercises.length-1?'Workout afronden':'Volgende oefening →'}</button>
+    </div>
+  `;
+  body.querySelectorAll('[data-check]').forEach(btn=>btn.addEventListener('click', e=>{
+    primeAudio();
+    const i = parseInt(e.target.dataset.check);
+    const row = e.target.closest('.wk-set-row');
+    ex.sets[i].reps = row.querySelector('.set-reps').value;
+    ex.sets[i].gewicht = row.querySelector('.set-gewicht').value;
+    ex.sets[i].done = !ex.sets[i].done;
+    renderWorkoutScreen();
+    if(ex.sets[i].done){
+      startRestTimer(parseRestSeconds(ex.rust), i<ex.sets.length-1 ? `Volgende set: ${ex.naam}` : (session.exIndex<session.exercises.length-1 ? `Volgende oefening: ${session.exercises[session.exIndex+1].naam}` : 'Laatste set — bijna klaar!'));
+    }
+  }));
+  document.getElementById('wk-prev').addEventListener('click', ()=>{ captureSetInputs(); session.exIndex--; renderWorkoutScreen(); });
+  document.getElementById('wk-next').addEventListener('click', ()=>{
+    captureSetInputs();
+    if(session.exIndex < session.exercises.length-1){ session.exIndex++; renderWorkoutScreen(); }
+    else finishWorkout();
+  });
+}
+
+function captureSetInputs(){
+  const ex = session.exercises[session.exIndex];
+  document.querySelectorAll('.wk-set-row').forEach((row,i)=>{
+    if(!ex.sets[i]) return;
+    ex.sets[i].reps = row.querySelector('.set-reps').value;
+    ex.sets[i].gewicht = row.querySelector('.set-gewicht').value;
+  });
+}
+
+function startRestTimer(seconds, nextLabel){
+  const overlay = document.getElementById('rest-overlay');
+  const countEl = document.getElementById('rest-count');
+  document.getElementById('rest-next').textContent = nextLabel||'';
+  overlay.classList.add('active');
+  let remaining = seconds;
+  countEl.textContent = remaining;
+  clearInterval(restInterval);
+  restInterval = setInterval(()=>{
+    remaining--;
+    if(remaining<=0){
+      clearInterval(restInterval);
+      overlay.classList.remove('active');
+      beep();
+      return;
+    }
+    countEl.textContent = remaining;
+  }, 1000);
+  document.getElementById('rest-skip-btn').onclick = ()=>{
+    clearInterval(restInterval);
+    overlay.classList.remove('active');
+  };
+}
+
+function beep(){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended') audioCtx.resume();
+    const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+    o.connect(g); g.connect(audioCtx.destination);
+    o.type='square'; o.frequency.value=880;
+    g.gain.setValueAtTime(0.15, audioCtx.currentTime);
+    o.start();
+    o.frequency.setValueAtTime(880, audioCtx.currentTime);
+    o.frequency.setValueAtTime(1100, audioCtx.currentTime+0.15);
+    o.stop(audioCtx.currentTime+0.35);
+  }catch(e){}
+}
+
+function finishWorkout(){
+  clearInterval(wkClockInterval);
+  clearInterval(restInterval);
+  document.getElementById('rest-overlay').classList.remove('active');
+  const durationSec = Math.floor((Date.now()-session.startedAt)/1000);
+  const totalSets = session.exercises.reduce((a,e)=>a+e.sets.filter(s=>s.done).length,0);
+  const totalVolume = session.exercises.reduce((a,e)=>a + e.sets.reduce((a2,s)=> a2 + (s.done ? (parseFloat(s.gewicht)||0)*(parseFloat(s.reps)||0) : 0), 0), 0);
+  const record = {
+    schemaId: session.schemaId, schemaName: session.schemaName,
+    date: todayISO(), durationSec, totalSets, totalVolume,
+    exercises: session.exercises
+  };
+  workoutHistory.push(record);
+  store.set('fab_workout_history', workoutHistory);
+  const body = document.getElementById('wk-body');
+  body.innerHTML = `
+    <div class="wk-summary">
+      <div style="font-family:'Anton',sans-serif; text-transform:uppercase; color:var(--turq-bright); font-size:22px;">Workout voltooid 💪</div>
+      <div class="num">${String(Math.floor(durationSec/60)).padStart(2,'0')}:${String(durationSec%60).padStart(2,'0')}</div>
+      <div class="mono" style="margin-bottom:20px;">${totalSets} sets voltooid · ${Math.round(totalVolume)} kg totaal volume</div>
+      <button class="wk-nav-primary btn alt" id="wk-close-btn" type="button" style="padding:16px 26px;">Sluiten</button>
+    </div>`;
+  document.getElementById('wk-close-btn').addEventListener('click', closeWorkout);
+  renderSchemas();
+  renderHistory();
+}
+
+function closeWorkout(){
+  clearInterval(wkClockInterval);
+  clearInterval(restInterval);
+  document.getElementById('workout-overlay').classList.remove('active');
+  document.getElementById('rest-overlay').classList.remove('active');
+  document.body.style.overflow='';
+  session = null;
+}
+document.getElementById('wk-quit-btn').addEventListener('click', ()=>{
+  if(confirm('Workout stoppen? Voortgang van deze sessie wordt niet opgeslagen.')) closeWorkout();
+});
+
+function renderHistory(){
+  const el = document.getElementById('history-list');
+  if(!workoutHistory.length){ el.innerHTML = '<div class="empty">Nog geen workouts afgerond.</div>'; return; }
+  el.innerHTML = workoutHistory.slice().reverse().slice(0,20).map(h=>`
+    <div class="history-item">
+      <span><strong>${h.schemaName}</strong> · ${h.date}</span>
+      <span class="mono">${String(Math.floor(h.durationSec/60)).padStart(2,'0')}:${String(h.durationSec%60).padStart(2,'0')} · ${h.totalSets} sets · ${Math.round(h.totalVolume)} kg</span>
+    </div>`).join('');
+}
+renderHistory();
+
+/* ============ MODULE 2: VOEDING ============ */
+let foodLog = store.get('fab_food_log', {});
+document.getElementById('food-date').value = todayISO();
+document.getElementById('goal-kcal').value = store.get('fab_goal_kcal','');
+document.getElementById('goal-prot').value = store.get('fab_goal_prot','');
+document.getElementById('goal-kcal').addEventListener('change', e=>store.set('fab_goal_kcal', e.target.value));
+document.getElementById('goal-prot').addEventListener('change', e=>store.set('fab_goal_prot', e.target.value));
+document.getElementById('food-date').addEventListener('change', renderFoodDay);
+
+document.getElementById('manual-btn').addEventListener('click', ()=>{
+  document.getElementById('manual-form').style.display = document.getElementById('manual-form').style.display==='none' ? 'block':'none';
+  stopScanner();
+});
+
+let html5QrCode = null;
+document.getElementById('scan-btn').addEventListener('click', async ()=>{
+  document.getElementById('scanner-box').style.display='block';
+  document.getElementById('manual-form').style.display='none';
+  document.getElementById('reader').innerHTML='';
+  try{
+    html5QrCode = new Html5Qrcode("reader");
+    await html5QrCode.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: 220 },
+      onScanSuccess,
+      ()=>{}
+    );
+  }catch(err){
+    document.getElementById('scan-result').innerHTML = `<div class="caption">Camera niet beschikbaar: ${err}. Gebruik handmatige invoer of host de app via https.</div>`;
+  }
+});
+document.getElementById('stop-scan-btn').addEventListener('click', stopScanner);
+function stopScanner(){
+  if(html5QrCode){ html5QrCode.stop().then(()=>html5QrCode.clear()).catch(()=>{}); }
+  document.getElementById('scanner-box').style.display='none';
+}
+async function onScanSuccess(barcode){
+  stopScanner();
+  document.getElementById('scan-result').innerHTML = `<div class="caption">Barcode gevonden: ${barcode} — product opzoeken...</div>`;
+  try{
+    const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${barcode}.json`);
+    const data = await res.json();
+    if(data.status !== 1){ throw new Error('niet gevonden'); }
+    const p = data.product;
+    const nutr = p.nutriments || {};
+    showScanConfirm({
+      name: p.product_name || 'Onbekend product',
+      kcal: nutr['energy-kcal_100g'] ?? 0,
+      prot: nutr['proteins_100g'] ?? 0,
+      carb: nutr['carbohydrates_100g'] ?? 0,
+      fat: nutr['fat_100g'] ?? 0
+    }, barcode);
+  }catch(e){
+    document.getElementById('scan-result').innerHTML = `<div class="caption">Product (barcode ${barcode}) niet gevonden in Open Food Facts. Vul handmatig in.</div>`;
+    document.getElementById('manual-form').style.display='block';
+    document.getElementById('m-name').value = `Barcode ${barcode}`;
+  }
+}
+function showScanConfirm(p, barcode){
+  document.getElementById('scan-result').innerHTML = `
+    <div class="exercise-row">
+      <strong>${p.name}</strong> <span class="caption">(barcode ${barcode}) — per 100g: ${p.kcal} kcal, ${p.prot}g eiwit, ${p.carb}g kh, ${p.fat}g vet</span>
+      <div class="row" style="margin-top:8px;">
+        <div><label>Hoeveelheid (g)</label><input type="number" id="scan-amount" value="100"></div>
+      </div>
+      <button class="btn alt small" id="confirm-scan-btn" type="button">Toevoegen aan log</button>
+    </div>`;
+  document.getElementById('confirm-scan-btn').addEventListener('click', ()=>{
+    const amt = parseFloat(document.getElementById('scan-amount').value)||100;
+    addFoodEntry(p.name, p.kcal, p.prot, p.carb, p.fat, amt);
+    document.getElementById('scan-result').innerHTML='';
+  });
+}
+document.getElementById('add-manual-btn').addEventListener('click', ()=>{
+  const name = document.getElementById('m-name').value.trim() || 'Product';
+  const amt = parseFloat(document.getElementById('m-amount').value)||100;
+  const kcal = parseFloat(document.getElementById('m-kcal').value)||0;
+  const prot = parseFloat(document.getElementById('m-prot').value)||0;
+  const carb = parseFloat(document.getElementById('m-carb').value)||0;
+  const fat = parseFloat(document.getElementById('m-fat').value)||0;
+  addFoodEntry(name, kcal, prot, carb, fat, amt);
+  ['m-name','m-kcal','m-prot','m-carb','m-fat'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('m-amount').value=100;
+});
+function addFoodEntry(name, kcal100, prot100, carb100, fat100, amount){
+  const date = document.getElementById('food-date').value || todayISO();
+  const factor = amount/100;
+  const entry = {
+    name, amount,
+    kcal: Math.round(kcal100*factor), prot: Math.round(prot100*factor*10)/10,
+    carb: Math.round(carb100*factor*10)/10, fat: Math.round(fat100*factor*10)/10
+  };
+  if(!foodLog[date]) foodLog[date]=[];
+  foodLog[date].push(entry);
+  store.set('fab_food_log', foodLog);
+  renderFoodDay();
+}
+function renderFoodDay(){
+  const date = document.getElementById('food-date').value || todayISO();
+  const entries = foodLog[date] || [];
+  const tot = entries.reduce((a,e)=>({kcal:a.kcal+e.kcal, prot:a.prot+e.prot, carb:a.carb+e.carb, fat:a.fat+e.fat}), {kcal:0,prot:0,carb:0,fat:0});
+  const goalKcal = parseFloat(document.getElementById('goal-kcal').value)||0;
+  const goalProt = parseFloat(document.getElementById('goal-prot').value)||0;
+  document.getElementById('day-totals').innerHTML = `
+    <div class="t"><div class="num">${Math.round(tot.kcal)}</div><div class="lab">kcal</div></div>
+    <div class="t"><div class="num">${tot.prot.toFixed(0)}g</div><div class="lab">eiwit</div></div>
+    <div class="t"><div class="num">${tot.carb.toFixed(0)}g</div><div class="lab">koolh.</div></div>
+    <div class="t"><div class="num">${tot.fat.toFixed(0)}g</div><div class="lab">vet</div></div>
+  `;
+  let bars = '';
+  if(goalKcal>0){
+    const pct = Math.min(100, tot.kcal/goalKcal*100);
+    bars += `<label>Kcal: ${Math.round(tot.kcal)} / ${goalKcal}</label><div class="macro-bar ${tot.kcal>goalKcal?'over':''}"><div style="width:${pct}%"></div></div>`;
+  }
+  if(goalProt>0){
+    const pct = Math.min(100, tot.prot/goalProt*100);
+    bars += `<label>Eiwit: ${tot.prot.toFixed(0)}g / ${goalProt}g</label><div class="macro-bar ${tot.prot>goalProt?'over':''}"><div style="width:${pct}%"></div></div>`;
+  }
+  document.getElementById('macro-bars').innerHTML = bars;
+  const logEl = document.getElementById('food-log');
+  logEl.innerHTML = entries.length ? entries.map((e,i)=>`
+    <div class="food-log-item">
+      <span>${e.name} <span class="caption">(${e.amount}g)</span></span>
+      <span class="mono">${e.kcal} kcal &nbsp; <span class="close-x" style="position:static; display:inline-block;" data-rm="${i}">✕</span></span>
+    </div>`).join('') : '<div class="empty">Nog niets gelogd voor deze dag.</div>';
+  logEl.querySelectorAll('[data-rm]').forEach(b=>b.addEventListener('click', e=>{
+    entries.splice(parseInt(e.target.dataset.rm),1);
+    foodLog[date] = entries;
+    store.set('fab_food_log', foodLog);
+    renderFoodDay();
+  }));
+}
+renderFoodDay();
+
+/* ============ MODULE 3: PLANNER ============ */
+let planner = store.get('fab_planner', {});
+document.getElementById('plan-date').value = todayISO();
+let calDate = new Date();
+
+document.getElementById('add-plan-btn').addEventListener('click', ()=>{
+  const date = document.getElementById('plan-date').value;
+  const type = document.getElementById('plan-type').value;
+  const desc = document.getElementById('plan-desc').value.trim();
+  if(!date || !desc){ alert('Vul datum en omschrijving in.'); return; }
+  if(!planner[date]) planner[date]=[];
+  planner[date].push({type, desc});
+  store.set('fab_planner', planner);
+  document.getElementById('plan-desc').value='';
+  renderCalendar();
+});
+
+const weekdays = ['Ma','Di','Wo','Do','Vr','Za','Zo'];
+const months = ['Januari','Februari','Maart','April','Mei','Juni','Juli','Augustus','September','Oktober','November','December'];
+
+document.getElementById('prev-month').addEventListener('click', ()=>{ calDate.setMonth(calDate.getMonth()-1); renderCalendar(); });
+document.getElementById('next-month').addEventListener('click', ()=>{ calDate.setMonth(calDate.getMonth()+1); renderCalendar(); });
+
+function renderCalendar(){
+  document.getElementById('cal-title').textContent = `${months[calDate.getMonth()]} ${calDate.getFullYear()}`;
+  document.getElementById('cal-weekdays').innerHTML = weekdays.map(w=>`<div class="weekday-lab">${w}</div>`).join('');
+  const y = calDate.getFullYear(), m = calDate.getMonth();
+  const first = new Date(y,m,1);
+  let startOffset = (first.getDay()+6)%7; // Monday=0
+  const daysInMonth = new Date(y,m+1,0).getDate();
+  const todayStr = todayISO();
+  let cells = [];
+  for(let i=0;i<startOffset;i++) cells.push({empty:true});
+  for(let d=1; d<=daysInMonth; d++){
+    const iso = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    cells.push({day:d, iso});
+  }
+  const grid = document.getElementById('cal-grid');
+  grid.innerHTML = cells.map(c=>{
+    if(c.empty) return `<div class="cal-day other"></div>`;
+    const hasTraining = (planner[c.iso]||[]).some(p=>p.type==='Training') || workoutHistory.some(h=>h.date===c.iso);
+    const hasFood = (foodLog[c.iso]||[]).length>0;
+    const isToday = c.iso===todayStr;
+    return `<div class="cal-day ${isToday?'today':''}" data-iso="${c.iso}">
+      <div class="dnum">${c.day}</div>
+      <div>${hasTraining?'<span class="dot tr"></span>':''}${hasFood?'<span class="dot fo"></span>':''}</div>
+    </div>`;
+  }).join('');
+  grid.querySelectorAll('[data-iso]').forEach(el=>el.addEventListener('click', ()=>showDayDetail(el.dataset.iso)));
+}
+function showDayDetail(iso){
+  const items = planner[iso]||[];
+  const food = foodLog[iso]||[];
+  const box = document.getElementById('day-detail');
+  box.style.display='block';
+  box.innerHTML = `<h3>${iso}</h3>
+    ${items.length? items.map((it,i)=>`<div class="plan-item"><span class="badge">${it.type}</span>${it.desc} <span class="close-x" data-pdel="${i}" style="position:static; display:inline-block; float:right;">✕</span></div>`).join('') : '<div class="empty">Geen geplande items.</div>'}
+    ${food.length? `<div class="caption" style="margin-top:10px;">Voeding gelogd: ${food.reduce((a,e)=>a+e.kcal,0)} kcal (${food.length} items)</div>` : ''}
+  `;
+  box.querySelectorAll('[data-pdel]').forEach(b=>b.addEventListener('click', e=>{
+    planner[iso].splice(parseInt(e.target.dataset.pdel),1);
+    store.set('fab_planner', planner);
+    showDayDetail(iso);
+    renderCalendar();
+  }));
+}
+renderCalendar();
+
+})(); // einde boot()
+</script>
+</body>
+</html>

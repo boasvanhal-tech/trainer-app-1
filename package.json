@@ -1,0 +1,12 @@
+{
+  "name": "vormkracht-server",
+  "version": "1.0.0",
+  "description": "Server voor de Trainers App: host de app en slaat trainingsschema's, voeding, planner en workout-geschiedenis centraal op.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
